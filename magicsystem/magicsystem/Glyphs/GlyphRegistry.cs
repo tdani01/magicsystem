@@ -98,7 +98,7 @@ namespace magicsystem.Glyphs
                 "augment" => EnumGlyphCategory.Augment,
                 "effect" => EnumGlyphCategory.Effect,
                 _ => EnumGlyphCategory.Effect
-            };                  
+            };
         }
     }
 }

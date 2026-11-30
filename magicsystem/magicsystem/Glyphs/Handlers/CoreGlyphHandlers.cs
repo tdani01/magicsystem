@@ -99,4 +99,25 @@ namespace magicsystem.Glyphs.Handlers
             }, amount);
         }
     }
+
+    public class GlyphHarm : EffectGlyphLogic
+    {
+        private float _baseHarm = 4.0f;
+        public override void Initialize(GlyphDefinition definition, ICoreAPI api)
+        {
+            base.Initialize(definition, api);
+            _baseHarm = Attributes["baseHarm"].AsFloat(4.0f);
+        }
+        public override void ApplyEffect(SpellCastContext ctx)
+        {
+            Entity target = ctx.EntitySel?.Entity ?? ctx.Caster;
+            float amount = _baseHarm * ctx.PowerMultiplier;
+            target.ReceiveDamage(new DamageSource
+            {
+                Source = EnumDamageSource.Internal,
+                Type = EnumDamageType.Gravity,
+            }, amount);
+
+        }
+    }
 }

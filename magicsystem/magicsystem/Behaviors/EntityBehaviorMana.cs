@@ -14,6 +14,8 @@ namespace magicsystem.Behaviors
     public class EntityBehaviorMana : EntityBehavior
     {
         private const string AttrKey = "magicsystem:mana";
+ 
+        private const string ModifiersSubKey = "modifiers";
         private readonly Dictionary<string , float> _baseStats = new()
         {
            { ManaStatIds.MaxMana, 100f },
@@ -23,6 +25,7 @@ namespace magicsystem.Behaviors
         };
 
         private readonly List<StatModifier> _modifiers = new();
+        public IReadOnlyList<StatModifier> Modifiers => _modifiers.AsReadOnly();
         public float CurrentMana
         {
             get => entity.WatchedAttributes.GetFloat($"{AttrKey}.currentMana", EffectiveMaxMana);
@@ -55,6 +58,38 @@ namespace magicsystem.Behaviors
             }
         }
 
+        public void SaveModifiersToEntity()
+        {
+            if (entity?.WatchedAttributes == null) return;
+
+            ITreeAttribute manaTree = entity.WatchedAttributes.GetOrAddTreeAttribute(AttrKey);
+            ITreeAttribute modTree = manaTree.GetOrAddTreeAttribute(ModifiersSubKey);
+            modTree.SetInt("count", _modifiers.Count);
+
+            for (int i = 0; i<_modifiers.Count; i++)
+            {
+                var mod = _modifiers[i];
+                ITreeAttribute entry = modTree.GetOrAddTreeAttribute($"item_{i}");
+
+                entry.SetString("sourceId", mod.SourceId ?? string.Empty);
+                entry.SetString("statId", mod.StatId ?? string.Empty);
+                entry.SetString("type", mod.Type.ToString()); 
+                entry.SetFloat("value", mod.Value);
+            }
+
+            entity.WatchedAttributes.MarkPathDirty(AttrKey);
+        }
+
+        public void LoadModifiersFromEntity()
+        {
+            if (entity?.WatchedAttributes == null) return;
+
+            _modifiers.Clear();
+            if (!entity.WatchedAttributes.TryGetAttribute(AttrKey, out var manaAttr) 
+                || manaAttr is not ITreeAttribute manaTree) return;
+            // TODO: Safety checks
+        }
+
         public void SetBaseStat(string statId, float value)
         {
             _baseStats[statId] = value;
@@ -82,6 +117,21 @@ namespace magicsystem.Behaviors
             {
                 RecalculateStat(statId);
             }
+        }
+
+        public void RemoveAllModifiers()
+        {
+            var affectedStats = _modifiers;
+            _modifiers.Clear();
+            RecalculateAllStats();
+        }
+
+        public void RemoveAllModifiersForStat(string statId)
+        {
+            var affected_stats = _modifiers.Where(m => m.StatId == statId).ToList();
+            if (affected_stats.Count == 0) return;
+            _modifiers.RemoveAll(m => m.StatId == statId);
+            RecalculateStat(statId);
         }
 
         public void RecalculateAllStats()

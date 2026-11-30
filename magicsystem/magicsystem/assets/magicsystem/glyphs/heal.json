@@ -1,9 +1,9 @@
 {
-  "code": "heal",
+  "code": "harm",
   "category": "effect",
-  "manaCost": 20.0,
-  "handler": "magicsystem.Glyphs.Heal",
+  "manaCost": 10.0,
+  "handler": "magicsystem.Glyphs.Harm",
   "attributes": {
-    "healAmount": 4.0
+    "harmAmount": 4.0
   }
 }

@@ -40,16 +40,17 @@ namespace magicsystem
         {
             base.Start(api);
             // ============= REGISTERS =============
-            // EntityBehavior
-            api.RegisterEntityBehaviorClass("magicsystem.Mana", typeof(EntityBehaviorMana));
-            // Item
-            api.RegisterItemClass("magicsystem.wand", typeof(ItemWand));
-            // Glyphs
-            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Self", typeof(GlyphSelf));
-            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Touch", typeof(GlyphTouch));
+            // 
+            // ============= EntityBehavior =============
+            api.RegisterEntityBehaviorClass("magicsystem.Mana",     typeof(EntityBehaviorMana));
+            // ============= Item =============
+            api.RegisterItemClass("magicsystem.wand",               typeof(ItemWand));
+            // ============= Glyphs =============
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Self",    typeof(GlyphSelf));
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Touch",   typeof(GlyphTouch));
             Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Amplify", typeof(GlyphAmplify));
-            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Heal", typeof(GlyphHeal));
-
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Heal",    typeof(GlyphHeal));
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Harm",    typeof(GlyphHarm));
 
             Mod.Logger.Notification("Hello from template mod: " + api.Side);
         }
@@ -117,7 +118,9 @@ namespace magicsystem
             // /mana -> shows current / max mana and active stats
             // /mana spend <amount> -> tests spending mana
             // /mana mod <sourceId> <statId> <flat|percentadd|percentmult> <value> -> adds a test stat modifier
+            // /mana mods -> Lists modifiers
             // /mana clearmod <sourceId> -> removes a stat modifier by sourceId
+            // /mana clearall -> Removes all stat modifiers
             api.ChatCommands
                 .Create("mana")
                 .WithDescription("Inspect or test player mana and stat modifiers")
@@ -135,6 +138,7 @@ namespace magicsystem
                         $"SpellPower: {mana.EffectiveSpellPower:0.00}x"
                     );
                 })
+
                 .BeginSubCommand("spend")
                     .WithDescription("Spend mana (respect cost reduction)")
                     .WithArgs(parsers.Float("amount"))
@@ -150,6 +154,7 @@ namespace magicsystem
                             : TextCommandResult.Error($"Not enough mana ({mana.CurrentMana:0.0} available.");
                     })
                 .EndSubCommand()
+
                 .BeginSubCommand("mod")
                     .WithDescription("Add/replace a stat modifier: /mana mod <sourceId> <statId> <flat|percentadd|percentmult> <value>")
                     .WithArgs(
@@ -168,7 +173,7 @@ namespace magicsystem
                         string TypeStr = (string)args[2];
                         float value = (float)args[3];
 
-                        EnumModifierType modType = TypeStr switch
+                        EnumModifierType modType = TypeStr.ToLower() switch
                         {
                             "flat" => EnumModifierType.Flat,
                             "percentadd" => EnumModifierType.PercentAdd,
@@ -186,6 +191,7 @@ namespace magicsystem
                         );
                     })
                     .EndSubCommand()
+
                     .BeginSubCommand("clearmod")
                         .WithDescription("Remove modifiers by sourceId")
                         .WithArgs(parsers.Word("sourceid"))
@@ -198,10 +204,36 @@ namespace magicsystem
                             mana.RemoveModifierBySource(sourceId);
                             return TextCommandResult.Success($"Removed modifiers from source '{sourceId}'.");
                         })
-                        .EndSubCommand()
+                     .EndSubCommand()
+
+                     .BeginSubCommand("clearall")
+                     .WithDescription("Remove all stat modifiers")
+                     .HandleWith(args =>
+                     {
+                         var mana = GetManaBehavior(args);
+                         if (mana == null) return TextCommandResult.Error("Mana behavior not found on player.");
+
+                         mana.RemoveAllModifiers();
+                         return TextCommandResult.Success("Removed all stat modifiers.");
+                     })
+                     .EndSubCommand()
+
+                     .BeginSubCommand("clearallforstat")
+                     .WithDescription("Remove all stat modifiers for a specific stat")
+                     .WithArgs(parsers.Word("statid"))
+                     .HandleWith(args =>
+                     {
+                         var mana = GetManaBehavior(args);
+                         if (mana == null) return TextCommandResult.Error("Mana behavior not found on player.");
+                         string statId = (string)args[0];
+                         mana.RemoveAllModifiersForStat(statId);
+                         return TextCommandResult.Success($"Removed all modifiers for stat '{statId}'.");
+                     })
+                     .EndSubCommand()
+
                     .BeginSubCommand("fg")
                     .WithDescription("Fire an ordered sequence of glyphs, e.g. /mana fg self heal amplify")
-                    .WithArgs(_sapi.ChatCommands.Parsers.All("glyphs"))
+                    .WithArgs(_sapi?.ChatCommands.Parsers.All("glyphs"))
                     .HandleWith(args =>
                     {
                         var playerEntity = args.Caller.Entity as EntityAgent;
@@ -222,12 +254,34 @@ namespace magicsystem
                             chain.Add(glyph);                            
                         }
 
-                        if (!SpellEngine.TryCast(_sapi, playerEntity, chain, out string err))
+                        if (!SpellEngine.TryCast(_sapi!, playerEntity, chain, out string err))
                             return TextCommandResult.Error(err);
 
                         return TextCommandResult.Success($"Cast spell: {string.Join(" -> ", tokens)}");
                     })
-                    .EndSubCommand();
+                    .EndSubCommand()
+                    
+                    .BeginSubCommand("mods")
+                    .WithDescription("List all active stat modifieres")
+                    .HandleWith(args =>
+                    {
+                        if (args.Caller.Entity is not EntityAgent entity) 
+                            return TextCommandResult.Error("Only an entity has stat modifiers.");
+
+                        var mana = EnsureManaBehavior(entity);
+
+                        // Replace "modifiers" with the actual collection on mana behav, if named differently
+                        var modifiers = mana.Modifiers;
+                        if (modifiers == null || modifiers.Count == 0)
+                            return TextCommandResult.Success("No active mana stat modifiers.");
+
+                        var lines = new List<string> { $"Active mana stat modifiers ({modifiers.Count}):" };
+                        foreach (var mod in modifiers)
+                            lines.Add($"- [{mod.SourceId}] {mod.StatId} ({mod.Type}): {mod.Value}");
+                        return TextCommandResult.Success(string.Join("\n", lines));
+                    })
+                    .EndSubCommand()
+                    ;
         }
 
         private static EntityBehaviorMana? GetManaBehavior(TextCommandCallingArgs args)

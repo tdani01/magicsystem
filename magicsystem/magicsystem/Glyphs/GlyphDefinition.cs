@@ -17,7 +17,7 @@ namespace magicsystem.Glyphs
     }
     public class GlyphDefinition
     {
-        public AssetLocation Code { get; set; } = null;
+        public AssetLocation Code { get; set; } = null!;
         public EnumGlyphCategory Category { get; set; }
         public float ManaCost { get; set; }
         public string? Handler { get; set; }
