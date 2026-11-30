@@ -64,7 +64,6 @@
 
 <ItemGroup>
   <Folder Include="Commands\" />
-  <Folder Include="Glyphs\" />
 </ItemGroup>
 
 </Project>

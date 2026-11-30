@@ -1,0 +1,9 @@
+{
+  "code": "self",
+  "category": "form",
+  "manaCost": 5.0,
+  "handler": "magicsystem.Glyphs.Self",
+  "attributes": {
+    "targetsSelf":  true
+  }
+}

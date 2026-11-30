@@ -1,4 +1,13 @@
 {
   "hello": "hello world!",
-  "item-wand": "Simple Wand"
+  "item-wand": "Simple Wand",
+
+  "glyph-self": "Self",
+  "glyphdesc-self": "A glyph that targets the caster.",
+
+  "glyph-touch": "Touch",
+  "glyphdesc-touch": "A glyph that targets a touched block or entity.",
+
+  "glyph-amplify": "Amplify",
+  "glyphdesc-amplify": "A glyph that increases the power of a spell."
 }

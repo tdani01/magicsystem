@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace magicsystem.Stats
+namespace magicsystem.Stats 
 {
     public enum EnumModifierType
     {

@@ -9,6 +9,7 @@ using magicsystem.Behaviors;
 using magicsystem.Stats;
 using magicsystem.Items;
 using magicsystem.GUI;
+using magicsystem.Glyphs;
 
 using System.Globalization;
 using System.ComponentModel;
@@ -27,6 +28,13 @@ namespace magicsystem
 
 
         private GuiDialogMagicalStats? _magicalStatsDialog;
+        public GlyphRegistry Glyphs {get; } = new GlyphRegistry();
+
+        public override void AssetsLoaded(ICoreAPI api)
+        {
+            base.AssetsLoaded(api);
+            Glyphs.LoadFromAssets(api);
+        }
 
         public override void Start(ICoreAPI api)
         {
@@ -215,6 +223,11 @@ namespace magicsystem
             behavior.Initialize(entity.Properties, new JsonObject(new JObject()));
             entity.AddBehavior(behavior);
             return behavior;
+        }
+
+        static magicsystemModSystem()
+        {
+            AssetCategory.categories["glyphs"] = new AssetCategory("glyphs", true, EnumAppSide.Universal);
         }
     }
 }

@@ -1,0 +1,9 @@
+{
+  "code": "amplify",
+  "category": "augment",
+  "manaCost": 15.0,
+  "handler": "magicsystem.Glyphs.Amplify",
+  "attributes": {
+    "powerBonus":  0.35
+  }
+}

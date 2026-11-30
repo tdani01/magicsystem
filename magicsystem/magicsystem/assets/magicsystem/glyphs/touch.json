@@ -1,0 +1,9 @@
+{
+  "code": "touch",
+  "category": "form",
+  "manaCost": 10.0,
+  "handler": "magicsystem.Glyphs.Touch",
+  "attributes": {
+  "maxRange":  4.5
+ } 
+}
