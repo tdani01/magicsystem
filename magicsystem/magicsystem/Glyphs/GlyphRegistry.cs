@@ -11,9 +11,17 @@ namespace magicsystem.Glyphs
 
     public class GlyphRegistry
     {
-        private readonly Dictionary<string, GlyphDefinition> _byFullCode = new Dictionary<string, GlyphDefinition>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Type> _classRegistry = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, GlyphDefinition> _byFullCode = new(StringComparer.OrdinalIgnoreCase);
         
         public IReadOnlyDictionary<string, GlyphDefinition> All => _byFullCode;
+
+        public void RegisterGlyphClass(string className, Type logicType)
+        {
+            if (!typeof(GlyphLogic).IsAssignableFrom(logicType))
+                throw new ArgumentException($"{logicType.FullName} must inherit from GlyphLogic");
+            _classRegistry[className] = logicType;
+        }
 
         public void Clear()
         {
@@ -38,16 +46,29 @@ namespace magicsystem.Glyphs
                     AssetLocation fullCode = dto.Code.Contains(':')
                         ? new AssetLocation(dto.Code)
                         : new AssetLocation(asset.Location.Domain, dto.Code);
-                    EnumGlyphCategory category = ParseCategory(dto.Category);
 
                     var def = new GlyphDefinition
                     {
                         Code = fullCode,
-                        Category = category,
+                        Category = ParseCategory(dto.Category),
                         ManaCost = Math.Max(0f, dto.ManaCost),
                         Handler = dto.Handler,
                         Attributes = new JsonObject(dto.Attributes ?? new JObject())
                     };
+
+                    if (!string.IsNullOrWhiteSpace(dto.Handler))
+                    {
+                        if (_classRegistry.TryGetValue(dto.Handler, out var logicType))
+                        {
+                            var logic = (GlyphLogic)Activator.CreateInstance(logicType)!;
+                            logic.Initialize(def, api);
+                            def.Logic = logic;
+                        }
+                        else
+                        {
+                            api.Logger.Warning($"[MAGIC SYSTEM] Glyph '{fullCode}' references unregistered handler class '{dto.Handler}'.");
+                        }
+                    }
                     _byFullCode[fullCode.ToShortString()] = def;
                 }
                 catch (Exception ex)

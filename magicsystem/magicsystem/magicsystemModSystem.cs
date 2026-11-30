@@ -10,14 +10,14 @@ using magicsystem.Stats;
 using magicsystem.Items;
 using magicsystem.GUI;
 using magicsystem.Glyphs;
+using magicsystem.Glyphs.Handlers;
 
 using System.Globalization;
-using System.ComponentModel;
 using System;
 
 using Newtonsoft.Json.Linq;
-using Vintagestory.GameContent;
-using System.Runtime.CompilerServices;
+using System.Collections.Generic;
+
 
 namespace magicsystem
 {
@@ -39,8 +39,16 @@ namespace magicsystem
         public override void Start(ICoreAPI api)
         {
             base.Start(api);
+            // ============= REGISTERS =============
+            // EntityBehavior
             api.RegisterEntityBehaviorClass("magicsystem.Mana", typeof(EntityBehaviorMana));
+            // Item
             api.RegisterItemClass("magicsystem.wand", typeof(ItemWand));
+            // Glyphs
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Self", typeof(GlyphSelf));
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Touch", typeof(GlyphTouch));
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Amplify", typeof(GlyphAmplify));
+            Glyphs.RegisterGlyphClass("magicsystem.Glyphs.Heal", typeof(GlyphHeal));
 
 
             Mod.Logger.Notification("Hello from template mod: " + api.Side);
@@ -190,7 +198,36 @@ namespace magicsystem
                             mana.RemoveModifierBySource(sourceId);
                             return TextCommandResult.Success($"Removed modifiers from source '{sourceId}'.");
                         })
-                        .EndSubCommand();
+                        .EndSubCommand()
+                    .BeginSubCommand("fg")
+                    .WithDescription("Fire an ordered sequence of glyphs, e.g. /mana fg self heal amplify")
+                    .WithArgs(_sapi.ChatCommands.Parsers.All("glyphs"))
+                    .HandleWith(args =>
+                    {
+                        var playerEntity = args.Caller.Entity as EntityAgent;
+                        if (playerEntity == null) return TextCommandResult.Error("Only an entity can cast glyphs.");
+
+                        string raw = (args[0] as string)?.Trim() ?? string.Empty;
+                        if (string.IsNullOrWhiteSpace(raw)) return TextCommandResult.Error("Usage: /mana fg <glyph1> <glyph2> ...");
+
+                        // Accepts space or comma/bracket separated arrays ("self amplify heal") or ("[self, amplify, heal]") or ("self,amplify,heal")
+                        string[] tokens = raw
+                            .Trim('[',']')
+                            .Split(new[] { ' ', ','}, StringSplitOptions.RemoveEmptyEntries);
+                        var chain = new List<GlyphDefinition>();
+                        foreach (string token in tokens)
+                        {
+                            if (!Glyphs.TryGet(token.Trim(), out var glyph) || glyph == null) 
+                                return TextCommandResult.Error($"Unknown glyph: '{token}'.");
+                            chain.Add(glyph);                            
+                        }
+
+                        if (!SpellEngine.TryCast(_sapi, playerEntity, chain, out string err))
+                            return TextCommandResult.Error(err);
+
+                        return TextCommandResult.Success($"Cast spell: {string.Join(" -> ", tokens)}");
+                    })
+                    .EndSubCommand();
         }
 
         private static EntityBehaviorMana? GetManaBehavior(TextCommandCallingArgs args)

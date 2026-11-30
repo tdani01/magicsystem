@@ -22,6 +22,7 @@ namespace magicsystem.Glyphs
         public float ManaCost { get; set; }
         public string? Handler { get; set; }
         public JsonObject Attributes { get; set; } = new JsonObject(null);
+        public GlyphLogic? Logic { get; set; }
 
         public string GetDisplayName()
         {

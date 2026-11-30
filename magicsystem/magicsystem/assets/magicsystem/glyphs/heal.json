@@ -1,0 +1,9 @@
+{
+  "code": "heal",
+  "category": "effect",
+  "manaCost": 20.0,
+  "handler": "magicsystem.Glyphs.Heal",
+  "attributes": {
+    "healAmount": 4.0
+  }
+}
