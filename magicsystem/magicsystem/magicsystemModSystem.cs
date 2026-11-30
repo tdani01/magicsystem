@@ -100,14 +100,13 @@ namespace magicsystem
 
         private void OnEntityCreated(Entity entity)
         {
-            if (entity.Code?.Path != "player") return;
-            if (entity.HasBehavior<EntityBehaviorMana>()) return;
+            if (entity.Code?.Path != "player" && entity is not EntityPlayer) return;
 
-            entity.AddBehavior(new EntityBehaviorMana(entity));
-
-            if (entity is EntityPlayer)
+            var mana = EnsureManaBehavior(entity);
+            if (entity.World?.Side == EnumAppSide.Server)
             {
-                EnsureManaBehavior(entity);
+                mana.LoadModifiersFromEntity();
+                mana.RecalculateAllStats();
             }
         }    
 
@@ -233,7 +232,7 @@ namespace magicsystem
 
                     .BeginSubCommand("fg")
                     .WithDescription("Fire an ordered sequence of glyphs, e.g. /mana fg self heal amplify")
-                    .WithArgs(_sapi?.ChatCommands.Parsers.All("glyphs"))
+                    .WithArgs(parsers.All("glyphs"))
                     .HandleWith(args =>
                     {
                         var playerEntity = args.Caller.Entity as EntityAgent;
@@ -257,7 +256,7 @@ namespace magicsystem
                         if (!SpellEngine.TryCast(_sapi!, playerEntity, chain, out string err))
                             return TextCommandResult.Error(err);
 
-                        return TextCommandResult.Success($"Cast spell: {string.Join(" -> ", tokens)}");
+                        return TextCommandResult.Success($"Cast spell: {string.Join(" -&gt; ", tokens)}");
                     })
                     .EndSubCommand()
                     

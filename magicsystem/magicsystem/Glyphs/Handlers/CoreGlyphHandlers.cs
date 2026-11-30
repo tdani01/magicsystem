@@ -84,7 +84,7 @@ namespace magicsystem.Glyphs.Handlers
         public override void Initialize(GlyphDefinition definition, ICoreAPI api)
         {
             base.Initialize(definition, api);
-            _baseHeal = Attributes["baseHeal"].AsFloat(4.0f);
+            _baseHeal = Attributes["healAmount"].AsFloat(4.0f);
         }
 
         public override void ApplyEffect(SpellCastContext ctx)
@@ -106,7 +106,7 @@ namespace magicsystem.Glyphs.Handlers
         public override void Initialize(GlyphDefinition definition, ICoreAPI api)
         {
             base.Initialize(definition, api);
-            _baseHarm = Attributes["baseHarm"].AsFloat(4.0f);
+            _baseHarm = Attributes["harmAmount"].AsFloat(4.0f);
         }
         public override void ApplyEffect(SpellCastContext ctx)
         {

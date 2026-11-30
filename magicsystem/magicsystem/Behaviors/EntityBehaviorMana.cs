@@ -49,6 +49,8 @@ namespace magicsystem.Behaviors
             _baseStats[ManaStatIds.ManaCostReduction] = attributes["manaCostReduction"].AsFloat(0f);
             _baseStats[ManaStatIds.SpellPower] = attributes["spellPower"].AsFloat(1f);
 
+
+            LoadModifiersFromEntity();
             // Recalc stats to ensure they are set correctly on initialization
             RecalculateAllStats();
 
@@ -85,9 +87,29 @@ namespace magicsystem.Behaviors
             if (entity?.WatchedAttributes == null) return;
 
             _modifiers.Clear();
+
             if (!entity.WatchedAttributes.TryGetAttribute(AttrKey, out var manaAttr) 
                 || manaAttr is not ITreeAttribute manaTree) return;
-            // TODO: Safety checks
+            
+            if (!manaTree.TryGetAttribute(ModifiersSubKey, out var modAttr) 
+                || modAttr is not ITreeAttribute modTree) return;
+
+            int count = modTree.GetInt("count", 0);
+            for (int i = 0; i < count; i++)
+            {
+                if (!modTree.TryGetAttribute($"item_{i}", out var entryAttr)
+                    || entryAttr is not ITreeAttribute entry) continue;
+
+                string sourceId = entry.GetString("sourceId", string.Empty);
+                string statId  = entry.GetString("statId", string.Empty);
+                string typeStr = entry.GetString("type", string.Empty);
+                float value = entry.GetFloat("value", 0f);
+
+                if (string.IsNullOrWhiteSpace(sourceId) || string.IsNullOrWhiteSpace(statId)) continue;
+                if (!Enum.TryParse<EnumModifierType>(typeStr, ignoreCase: true, out var modType)) continue;
+
+                _modifiers.Add(new StatModifier(sourceId, statId, modType, value));
+            }
         }
 
         public void SetBaseStat(string statId, float value)
@@ -121,9 +143,9 @@ namespace magicsystem.Behaviors
 
         public void RemoveAllModifiers()
         {
-            var affectedStats = _modifiers;
             _modifiers.Clear();
             RecalculateAllStats();
+            SaveModifiersToEntity();
         }
 
         public void RemoveAllModifiersForStat(string statId)
